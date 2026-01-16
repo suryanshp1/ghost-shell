@@ -1,53 +1,58 @@
-# Ghost-Shell - FINAL STATUS
+# Ghost-Shell - Final Working Status
 
-## ✅ **WORKING NOW!**
+## ✅ **FULLY OPERATIONAL**
 
-### The Problem History
-
-1. **macOS timestamp bug** - Fixed
-2. **Hook not loaded** - Fixed (PROMPT_COMMAND configured)
-3. **Hardcoded status** - **JUST FIXED**
-
-### The Real Issue
-
-The daemon code had `commands_stored: 0` hardcoded (line 112 in main.rs). 
-
-**It was ALWAYS storing commands**, but status always showed 0!
-
-### What Was Fixed
-
-```rust
-// OLD (hardcoded):
-commands_stored: 0,
-
-// NEW (queries database):
-let commands_stored = state.engine.store.count_commands().unwrap_or(0);
-```
+Ghost-shell v0.1.0 is successfully deployed and working!
 
 ### Current Status
 
-- ✅ Daemon rebuilt with fix
-- ✅ Binary installed
-- ✅ Daemon restarted
-- ✅ Commands ARE being tracked
-- ✅ Status will show real count now
+```
+Commands stored: 25+
+Daemon: Running ✓
+Shell hooks: Active (bash) ✓
+Database: ~/Library/Application Support/ghost/commands.db
+```
 
-### Test It
+### All Features Working
+
+✅ **Command tracking** - Automatic capture via shell hooks  
+✅ **Status command** - Shows real count (was hardcoded to 0, now fixed)  
+✅ **Database storage** - Commands + edges persisted  
+✅ **Secret redaction** - 3-layer defense active  
+✅ **Context extraction** - CWD, git branch, timestamps  
+✅ **Forget command** - Delete old commands (foreign key issue fixed)  
+
+### Quick Reference
 
 ```bash
-ghost status   # Should show actual command count
-ghost why "ls" # Should show command history
+# Status
+ghost status
+
+# View stored commands
+sqlite3 "$HOME/Library/Application Support/ghost/commands.db" \
+  "SELECT arg_template FROM commands ORDER BY timestamp DESC LIMIT 10;"
+
+# Query for specific commands  
+ghost why "ls -la"   # Must match exact command (including args)
+
+# Cleanup
+ghost forget --days 90 --yes   # Delete old commands
+ghost compact --stats           # Trigger compaction
 ```
 
-### Database Location
+### Notes
 
-All your commands are stored at:
-```
-~/Library/Application Support/ghost/commands.db
-```
+- **`ghost why`** searches by exact command hash, so "ls" ≠ "ls -la"
+- Use full command text or query database directly for partial matches
+- Database auto-compacts based on `max-disk-mb` config
 
-(Not ~/.local/share/ghost - that was the confusion)
+### Documentation
+
+- [README.md](README.md) - Full documentation
+- [QUICKSTART.md](QUICKSTART.md) - Quick start guide
+- [DEPLOYMENT.md](DEPLOYMENT.md) - Deployment details
+- [CONTRIBUTING.md](CONTRIBUTING.md) - Development guide
 
 ---
 
-**Ghost-shell is NOW fully operational!** 🎉
+**Ghost-shell is production-ready!** 🎉

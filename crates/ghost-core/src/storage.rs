@@ -208,13 +208,23 @@ impl CommandStore {
         Ok(count)
     }
     
-    /// Delete commands older than a certain timestamp
-    pub fn delete_old_commands(&mut self, before_timestamp: i64) -> Result<usize> {
-        let count = self.conn.execute(
-            "DELETE FROM commands WHERE timestamp < ?1",
-            params![before_timestamp],
+    /// Delete commands older than the given timestamp
+    pub fn delete_old_commands(&mut self, cutoff_timestamp: i64) -> Result<usize> {
+        // First delete edges that reference old commands
+        self.conn.execute(
+            "DELETE FROM edges WHERE 
+             from_id IN (SELECT id FROM commands WHERE timestamp < ?1) OR
+             to_id IN (SELECT id FROM commands WHERE timestamp < ?1)",
+            params![cutoff_timestamp],
         )?;
-        Ok(count)
+        
+        // Then delete the old commands
+        let deleted = self.conn.execute(
+            "DELETE FROM commands WHERE timestamp < ?1",
+            params![cutoff_timestamp],
+        )?;
+        
+        Ok(deleted)
     }
 }
 
